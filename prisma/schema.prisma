@@ -1,0 +1,60 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+/**
+ * ===== Roles globales =====
+ */
+enum Role {
+  ADMIN
+  PROVIDER
+  CLIENT
+}
+
+/**
+ * ===== Usuarios & Auth =====
+ */
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  fullName  String?
+  phone     String?
+  role      Role     @default(CLIENT) // por defecto: cliente; el admin puede cambiarlo
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  otps      Otp[]
+  adminLogs AdminLog[] @relation("adminLogs")
+
+}
+
+model Otp {
+  id        String   @id @default(uuid())
+  email     String
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([email])
+  @@index([expiresAt])
+}
+
+model AdminLog {
+  id        String   @id @default(uuid())
+  action    String
+  createdAt DateTime @default(now())
+  adminId   String
+  admin     User     @relation("adminLogs", fields: [adminId], references: [id])
+
+  @@index([adminId, createdAt])
+}
+
+
+
